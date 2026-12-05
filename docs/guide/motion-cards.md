@@ -13,8 +13,11 @@ without `motion` behaves exactly as before.
   To use motion cards, install exactly version 0.8.155 wherever agent-demo-video itself is
   installed. 0.8.155 is the version for the published agent-demo-video 0.3.0; if you build
   from this repository's master branch, use hyperframes@0.9.27 instead (the requirements check
-  below follows the same split). The CLI looks for HyperFrames next to its own files, not in
-  your project:
+  below follows the same split). The next release moves these commands to 0.9.27 and declares
+  HyperFrames as an optional peer of any version rather than one exact version, so having another
+  HyperFrames installed no longer blocks an install that never turns motion cards on; the
+  requirements check still insists on the exact version when they are on. The CLI looks for
+  HyperFrames next to its own files, not in your project:
 
   ```bash
   # npx: put both packages in the same temporary install
@@ -43,6 +46,11 @@ without `motion` behaves exactly as before.
   clean machine the first time it renders. Node 22.12+ and ffmpeg are required. HyperFrames
   telemetry, update checks and auto-install are turned off for these renders. On a timeout or an
   interrupt, HyperFrames is asked to shut down its browser and encoder before it is killed.
+  HyperFrames 0.9.27 also lets one render per user account run at a time; motion cards turn that
+  lock off (`HYPERFRAMES_RENDER_LOCK=off`) unless you set the variable yourself, because the cards
+  of one run already render one after another and a wait behind another job would count against a
+  card's timeout. If you run several demo-video renders at once under one account, set
+  `HYPERFRAMES_RENDER_LOCK=on` so they take turns instead of starving each other.
 - **Failures.** A missing or different HyperFrames version, an old Node, card settings motion cards
   do not support, or a render that fails or logs an error stops the run and leaves no partial card.
   There is no silent fallback to static cards.

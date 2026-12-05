@@ -35,3 +35,21 @@ export function reconcileSegmentDuration(
     extendBySec: Math.max(0, narrationSec - clipSec),
   };
 }
+
+/**
+ * The warning logged when an under-length segment is extended by freezing its last
+ * frame. The extension runs for every segment kind (a prebaked clip, a live or
+ * dashboard capture, a card), so the message names a neutral "segment" (issue #5).
+ */
+export function extendedSegmentWarning(s: {
+  shotId: string;
+  clipSec: number;
+  narrationSec: number;
+  extendedSec: number;
+}): string {
+  return (
+    `[agent-demo-video] shot "${s.shotId}": segment (${s.clipSec.toFixed(2)}s) is shorter than its ` +
+    `narration (${s.narrationSec.toFixed(2)}s); froze the last frame to extend it to ` +
+    `${s.extendedSec.toFixed(2)}s so the voiceover is not truncated.`
+  );
+}

@@ -45,9 +45,13 @@ Follow this order. Each step is cheap compared with the one after it.
    `--no-preflight` to get past a failure.
 3. **Silent pass.** `FAKE_TTS=1 npx -y agent-demo-video@0.3.0 demo.config.json` renders the whole
    video with silent narration of estimated length. It spends no narration, but it still runs every
-   action against the app. The estimate runs short (real narration has run 19 to 30% longer), so
-   keep the silent pass under about 75% of `maxDurationSec`. Below, `<out>` is the run's output
-   directory: the config's `out` (default `out`), or the `--out` directory if you passed one.
+   action against the app. The estimate is not a length bound: real narration has come in up to a
+   quarter shorter and up to 40% longer per shot, depending on the voice and the script. Keep the
+   silent pass under about 75% of `maxDurationSec` as a margin, not a guarantee: each shot runs for
+   the longer of its clip and its narration, so short shots never make up for long ones. Do not
+   size prebaked clips to a presumed longer narration: narration that comes in short leaves the
+   extra as dead air. Below, `<out>` is the run's output directory: the config's `out` (default
+   `out`), or the `--out` directory if you passed one.
 4. **Review.** Open `<out>/render-report.json` and read `preflight.unverifiedShotIds`: those shots
    were reported rather than proven, so check them by eye in the silent video before paying for
    narration. Extract the first frame (`ffmpeg -y -i <out>/final.mp4 -frames:v 1 <out>/frame0.png`)

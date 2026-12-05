@@ -80,8 +80,10 @@ is the keyless rehearsal, which reaches the same check having bought nothing.
 
 *Correction, recorded during review:* the rehearsal is an ESTIMATE, not a guarantee. Keyless
 narration length is a flat words-per-minute estimate and capture dwells to that estimate, so the
-rehearsal measures the estimate rather than real narration, and real output has run 19-30% longer.
-Budget to roughly 75% of the cap. The check is authoritative only post-render.
+rehearsal measures the estimate rather than real narration. Real output misses the estimate in both
+directions (measured later, issue #15: 0.75x to 1.19x per shot over one 25-shot episode, 0.81x to
+1.40x over another 24-shot sample), so the estimate is not a length bound. Budget to roughly 75% of
+the cap as a heuristic margin, not a guarantee. The check is authoritative only post-render.
 
 ### S4 - A finished render records what produced it
 

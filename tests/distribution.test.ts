@@ -16,6 +16,7 @@ import {
   repoBlobLinks,
   root,
 } from "./support/distribution";
+import { HYPERFRAMES_VERSION } from "../src/motion-cards/requirements";
 
 describe("plugin and marketplace manifests", () => {
   const plugin = json(".claude-plugin/plugin.json");
@@ -320,5 +321,88 @@ describe("every version pin in the public files is the package version", () => {
     const tags = [...read("docs/runbooks/release.md").matchAll(/\bv(\d+\.\d+\.\d+)\b/g)].map((m) => m[1]);
     expect(tags.length).toBeGreaterThan(0);
     for (const t of tags) expect(t).toBe(pkg.version);
+  });
+});
+
+// The HyperFrames version each release already on npm declares as its peer. While package.json
+// still carries one of these versions, the public install commands keep that pair, because it is
+// the pair npm serves. The release that moves package.json past them must move every pin to
+// HYPERFRAMES_VERSION in the same change (issue #35), and these tests fail until it does.
+const PUBLISHED_HYPERFRAMES: Record<string, string> = { "0.3.0": "0.8.155" };
+
+/** Every `hyperframes` package reference in the text, as the suffix after the name: "@0.9.27",
+ *  "@latest", "" when unpinned. A path ending in /hyperframes (a repository URL) is not one. */
+export function hyperframesPins(text: string): string[] {
+  return [...text.matchAll(/(?<![\w/.-])hyperframes(@[^\s`)\]>"',;]*)?(?![\w/-])/g)].map((m) =>
+    (m[1] ?? "").replace(/\.+$/, ""),
+  );
+}
+
+/** The text's lines with shell continuations (a trailing backslash) joined, so a command written
+ *  over several lines is checked as one. */
+export function commandLines(text: string): string[] {
+  return text.replace(/\\\n/g, " ").split("\n");
+}
+
+/** Notes the motion-cards guide must drop once the package version declares HYPERFRAMES_VERSION. */
+export function staleReleaseNotes(guide: string): string[] {
+  return ["0.8.155", "next release"].filter((note) => guide.includes(note));
+}
+
+describe("HyperFrames version pins", () => {
+  it("finds pinned, floating and unpinned HyperFrames references", () => {
+    expect(hyperframesPins("npx -y -p agent-demo-video@1.2.3 -p hyperframes@0.9.27 demo-video c.json")).toEqual(["@0.9.27"]);
+    expect(hyperframesPins("npm install agent-demo-video@1.2.3 hyperframes@latest")).toEqual(["@latest"]);
+    expect(hyperframesPins("npm install -g agent-demo-video@1.2.3 hyperframes")).toEqual([""]);
+    expect(hyperframesPins("`npm install hyperframes@0.9.27`.")).toEqual(["@0.9.27"]);
+    expect(hyperframesPins("see github.com/heygen-com/hyperframes")).toEqual([]);
+  });
+
+  it("checks a command continued over several lines as one, and finds stale release notes", () => {
+    const block = "npm install agent-demo-video@1.2.3 \\\n  hyperframes\nnext";
+    expect(commandLines(block)).toEqual(["npm install agent-demo-video@1.2.3    hyperframes", "next"]);
+    expect(hyperframesPins(commandLines(block)[0]!)).toEqual([""]);
+    expect(staleReleaseNotes("install 0.8.155; the next release moves")).toEqual(["0.8.155", "next release"]);
+    expect(staleReleaseNotes("install exactly version 0.9.27")).toEqual([]);
+  });
+
+  it("declares HyperFrames as an optional peer of any version and leaves the exact version to the run-time check", () => {
+    const p = json("package.json");
+    expect(p.peerDependenciesMeta.hyperframes.optional).toBe(true);
+    // Any version range still fails dependency resolution for a consumer who has a HyperFrames
+    // outside it installed and never turns motion cards on; checkMotionRequirements enforces
+    // HYPERFRAMES_VERSION when they do (src/motion-cards/requirements.test.ts).
+    expect(p.peerDependencies.hyperframes).toBe("*");
+    expect(p.devDependencies.hyperframes).toBe(HYPERFRAMES_VERSION);
+  });
+
+  it("pairs every install command and requirement line with the HyperFrames version of that release", () => {
+    const paired = PUBLISHED_HYPERFRAMES[pkg.version] ?? HYPERFRAMES_VERSION;
+    let seen = 0;
+    for (const f of publicFiles()) {
+      for (const line of commandLines(read(f))) {
+        if (!/agent-demo-video@/.test(line)) continue;
+        for (const pin of hyperframesPins(line)) {
+          seen++;
+          expect(pin, `${f}: ${line.trim()}`).toBe(`@${paired}`);
+        }
+      }
+    }
+    const guide = read("docs/guide/motion-cards.md");
+    for (const m of guide.matchAll(/exactly (?:version )?(\d+\.\d+\.\d+)/g)) {
+      seen++;
+      expect(m[1], `motion-cards.md: ${m[0]}`).toBe(paired);
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+
+  it("names no other HyperFrames version once the package version is a release that declares HYPERFRAMES_VERSION", () => {
+    if (pkg.version in PUBLISHED_HYPERFRAMES) return; // the published pair still applies; see above
+    for (const f of publicFiles()) {
+      for (const pin of hyperframesPins(read(f)).filter((p) => p !== "")) {
+        expect(pin, `${f}: hyperframes${pin}`).toBe(`@${HYPERFRAMES_VERSION}`);
+      }
+    }
+    expect(staleReleaseNotes(read("docs/guide/motion-cards.md"))).toEqual([]);
   });
 });

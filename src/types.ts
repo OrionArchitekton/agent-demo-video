@@ -145,8 +145,15 @@ export const DemoConfigSchema = z.object({
   // A keyless FAKE_TTS rehearsal reaches this check, but it is an ESTIMATE, not
   // a guarantee: fake narration length is words * 0.38 (~158 wpm) and capture
   // dwells to that estimate, so the rehearsal measures the estimate rather than
-  // real narration. Real ElevenLabs output has run 19-30% longer. Budget to
-  // roughly 75% of the cap; the check still fires post-render either way.
+  // real narration. Real narration misses the estimate in BOTH directions, and
+  // by how much depends on the voice and the script: across 25 shots of one
+  // eleven_multilingual_v2 episode, real/estimate ran 0.75x to 1.19x per shot
+  // (18 shorter, 0.93x over the whole episode); a 24-shot sample in issue #15
+  // ran 0.81x to 1.40x (8 shorter). Treat the estimate as a rehearsal aid, not
+  // a length bound. Keep headroom under a hard cap (roughly 75% of it), but do
+  // not size prebaked clips or pads to a presumed ceiling: narration that comes
+  // in short leaves the extra as dead air. The check still fires post-render
+  // either way.
   maxDurationSec: z.number().positive().default(300),
   // Pre-flight selector gate (specs/preflight-selector-gate-spec.md). Resolves
   // every declared selector against the page its own shot opens BEFORE any

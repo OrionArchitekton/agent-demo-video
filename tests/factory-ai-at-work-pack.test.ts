@@ -462,8 +462,9 @@ describe("Factory AI at Work Gate 1 production pack", () => {
       (total, shot) => total + estimateDurationSec(shot.narration),
       config.brand!.endSec,
     );
-    // Real ElevenLabs narration has run up to 30% longer than FAKE_TTS in this
-    // repository. Keep the documented 25% reserve so the first real render
+    // Real narration misses the FAKE_TTS estimate in both directions (up to 40%
+    // longer per shot in one measured sample; see the maxDurationSec comment in
+    // src/types.ts). Keep the documented 25% reserve so the first real render
     // does not spend on every block and then fail only at the final cap check.
     expect(estimatedMasterSec).toBeLessThanOrEqual(config.maxDurationSec * 0.75);
   });

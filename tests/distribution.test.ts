@@ -16,6 +16,7 @@ import {
   repoBlobLinks,
   root,
 } from "./support/distribution";
+import { HYPERFRAMES_VERSION } from "../src/motion-cards/requirements";
 
 describe("plugin and marketplace manifests", () => {
   const plugin = json(".claude-plugin/plugin.json");
@@ -320,5 +321,60 @@ describe("every version pin in the public files is the package version", () => {
     const tags = [...read("docs/runbooks/release.md").matchAll(/\bv(\d+\.\d+\.\d+)\b/g)].map((m) => m[1]);
     expect(tags.length).toBeGreaterThan(0);
     for (const t of tags) expect(t).toBe(pkg.version);
+  });
+});
+
+// The HyperFrames version each release already on npm declares as its peer. While package.json
+// still carries one of these versions, the public install commands keep that pair, because it is
+// the pair npm serves. The release that moves package.json past them must move every pin to
+// HYPERFRAMES_VERSION in the same change (issue #35), and these tests fail until it does.
+const PUBLISHED_HYPERFRAMES: Record<string, string> = { "0.3.0": "0.8.155" };
+
+function versionAtLeast(a: string, b: string): boolean {
+  const pa = a.split(".").map(Number);
+  const pb = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i]! > pb[i]!;
+  return true;
+}
+
+describe("HyperFrames version pins", () => {
+  it("declares HyperFrames as an optional peer range and leaves the exact version to the run-time check", () => {
+    const p = json("package.json");
+    expect(p.peerDependenciesMeta.hyperframes.optional).toBe(true);
+    // An exact optional peer still fails dependency resolution for a consumer who has another
+    // HyperFrames installed and never turns motion cards on; checkMotionRequirements enforces
+    // HYPERFRAMES_VERSION when they do.
+    expect(p.peerDependencies.hyperframes).toBe(">=0.8.155");
+    expect(versionAtLeast(HYPERFRAMES_VERSION, "0.8.155")).toBe(true);
+    expect(p.devDependencies.hyperframes).toBe(HYPERFRAMES_VERSION);
+  });
+
+  it("pairs every install command and requirement line with the HyperFrames version of that release", () => {
+    const paired = PUBLISHED_HYPERFRAMES[pkg.version] ?? HYPERFRAMES_VERSION;
+    let seen = 0;
+    for (const f of publicFiles()) {
+      for (const line of read(f).split("\n")) {
+        if (!/agent-demo-video@/.test(line)) continue;
+        for (const m of line.matchAll(/hyperframes@(\d[\w.+-]*)/g)) {
+          seen++;
+          expect(m[1]!.replace(/\.+$/, ""), `${f}: ${line.trim()}`).toBe(paired);
+        }
+      }
+    }
+    const guide = read("docs/guide/motion-cards.md");
+    for (const m of guide.matchAll(/exactly (?:version )?(\d+\.\d+\.\d+)/g)) {
+      seen++;
+      expect(m[1], `motion-cards.md: ${m[0]}`).toBe(paired);
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+
+  it("names no other HyperFrames version once the package version is a release that declares HYPERFRAMES_VERSION", () => {
+    if (pkg.version in PUBLISHED_HYPERFRAMES) return; // the published pair still applies; see above
+    for (const f of publicFiles()) {
+      for (const m of read(f).matchAll(/hyperframes@(\d[\w.+-]*)/g)) {
+        expect(m[1]!.replace(/\.+$/, ""), `${f}: hyperframes@${m[1]}`).toBe(HYPERFRAMES_VERSION);
+      }
+    }
   });
 });

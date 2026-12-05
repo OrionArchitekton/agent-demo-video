@@ -54,7 +54,7 @@
     "zod": "^3.23.0"
   },
   "peerDependencies": {
-    "hyperframes": "0.9.27"
+    "hyperframes": ">=0.8.155"
   },
   "peerDependenciesMeta": {
     "hyperframes": {

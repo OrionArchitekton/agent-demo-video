@@ -151,10 +151,10 @@ export const DemoConfigSchema = z.object({
   // (18 shorter, 0.93x over the whole episode); a 24-shot sample in issue #15
   // ran 0.81x to 1.40x (8 shorter). Treat the estimate as a rehearsal aid, not
   // a length bound. Budgeting the rehearsal to roughly 75% of a hard cap is a
-  // heuristic, not a guarantee: it absorbs real narration up to 1.33x the
-  // estimate over the whole video, and per-shot ratios above that have been
-  // measured, so a real run can still exceed the cap after narration is paid
-  // for. Do not size prebaked clips or pads to a presumed ceiling either:
+  // heuristic margin, not a guarantee: each shot runs for the longer of its
+  // clip and its narration, so shots that come in short never offset shots
+  // that run long, and a real run can still exceed the cap after narration is
+  // paid for. Do not size prebaked clips or pads to a presumed ceiling either:
   // narration that comes in short leaves the extra as dead air. The check
   // still fires post-render either way.
   maxDurationSec: z.number().positive().default(300),

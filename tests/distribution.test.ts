@@ -338,6 +338,17 @@ export function hyperframesPins(text: string): string[] {
   );
 }
 
+/** The text's lines with shell continuations (a trailing backslash) joined, so a command written
+ *  over several lines is checked as one. */
+export function commandLines(text: string): string[] {
+  return text.replace(/\\\n/g, " ").split("\n");
+}
+
+/** Notes the motion-cards guide must drop once the package version declares HYPERFRAMES_VERSION. */
+export function staleReleaseNotes(guide: string): string[] {
+  return ["0.8.155", "next release"].filter((note) => guide.includes(note));
+}
+
 describe("HyperFrames version pins", () => {
   it("finds pinned, floating and unpinned HyperFrames references", () => {
     expect(hyperframesPins("npx -y -p agent-demo-video@1.2.3 -p hyperframes@0.9.27 demo-video c.json")).toEqual(["@0.9.27"]);
@@ -345,6 +356,14 @@ describe("HyperFrames version pins", () => {
     expect(hyperframesPins("npm install -g agent-demo-video@1.2.3 hyperframes")).toEqual([""]);
     expect(hyperframesPins("`npm install hyperframes@0.9.27`.")).toEqual(["@0.9.27"]);
     expect(hyperframesPins("see github.com/heygen-com/hyperframes")).toEqual([]);
+  });
+
+  it("checks a command continued over several lines as one, and finds stale release notes", () => {
+    const block = "npm install agent-demo-video@1.2.3 \\\n  hyperframes\nnext";
+    expect(commandLines(block)).toEqual(["npm install agent-demo-video@1.2.3    hyperframes", "next"]);
+    expect(hyperframesPins(commandLines(block)[0]!)).toEqual([""]);
+    expect(staleReleaseNotes("install 0.8.155; the next release moves")).toEqual(["0.8.155", "next release"]);
+    expect(staleReleaseNotes("install exactly version 0.9.27")).toEqual([]);
   });
 
   it("declares HyperFrames as an optional peer of any version and leaves the exact version to the run-time check", () => {
@@ -361,7 +380,7 @@ describe("HyperFrames version pins", () => {
     const paired = PUBLISHED_HYPERFRAMES[pkg.version] ?? HYPERFRAMES_VERSION;
     let seen = 0;
     for (const f of publicFiles()) {
-      for (const line of read(f).split("\n")) {
+      for (const line of commandLines(read(f))) {
         if (!/agent-demo-video@/.test(line)) continue;
         for (const pin of hyperframesPins(line)) {
           seen++;
@@ -384,5 +403,6 @@ describe("HyperFrames version pins", () => {
         expect(pin, `${f}: hyperframes${pin}`).toBe(`@${HYPERFRAMES_VERSION}`);
       }
     }
+    expect(staleReleaseNotes(read("docs/guide/motion-cards.md"))).toEqual([]);
   });
 });

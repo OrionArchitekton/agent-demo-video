@@ -19,7 +19,7 @@ import {
 } from "./ffmpeg";
 import { verifyIntro, withVerifiedIntro, type PreparedIntro, type IntroRecord } from "./optional-intro";
 import { toSrt, toWordAss, captionStyle } from "./captions";
-import { buildTimeline, reconcileSegmentDuration } from "./timeline";
+import { buildTimeline, extendedSegmentWarning, reconcileSegmentDuration } from "./timeline";
 import { verifyParity } from "./verify";
 import {
   maskGenArgs,
@@ -180,7 +180,8 @@ export async function renderVideo(inputs: RenderInputs): Promise<RenderResult> {
   }
 
   // 6. Reconcile each segment duration against its narration window; extend a
-  //    short (prebaked) clip by freezing its last frame so audio is not truncated.
+  //    short segment (a prebaked clip, or a capture that landed a hair under its
+  //    narration) by freezing its last frame so audio is not truncated.
   const durSecs: number[] = [];
   for (let i = 0; i < segMp4s.length; i++) {
     const clipSec = await probeDurationSec(segMp4s[i]!);
@@ -195,11 +196,7 @@ export async function renderVideo(inputs: RenderInputs): Promise<RenderResult> {
       segMp4s[i] = extended;
       const extendedSec = await probeDurationSec(extended);
       durSecs.push(Math.max(extendedSec, narrationSec));
-      console.warn(
-        `[agent-demo-video] shot "${tts[i]!.shotId}": prebaked clip (${clipSec.toFixed(2)}s) is shorter than its ` +
-          `narration (${narrationSec.toFixed(2)}s); froze the last frame to extend it to ` +
-          `${extendedSec.toFixed(2)}s so the voiceover is not truncated.`,
-      );
+      console.warn(extendedSegmentWarning({ shotId: tts[i]!.shotId, clipSec, narrationSec, extendedSec }));
     } else {
       durSecs.push(authoritativeSec);
     }

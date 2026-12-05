@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildTimeline, padToMax, reconcileSegmentDuration } from "./timeline";
+import { buildTimeline, extendedSegmentWarning, padToMax, reconcileSegmentDuration } from "./timeline";
 
 describe("timeline", () => {
   it("computes cumulative offsets", () => {
@@ -31,5 +31,18 @@ describe("reconcileSegmentDuration", () => {
     const r = reconcileSegmentDuration(5, 5);
     expect(r.durationSec).toBe(5);
     expect(r.extendBySec).toBe(0);
+  });
+});
+
+describe("extendedSegmentWarning", () => {
+  // Issue #5: the freeze-frame extension runs for every under-length segment, live
+  // dashboard captures included, so the log must not call every segment a prebaked clip.
+  it("names the segment neutrally, so a dashboard capture is not called a prebaked clip", () => {
+    const msg = extendedSegmentWarning({ shotId: "one", clipSec: 4.08, narrationSec: 4.18, extendedSec: 4.21 });
+    expect(msg).not.toMatch(/prebaked/i);
+    expect(msg).toBe(
+      '[agent-demo-video] shot "one": segment (4.08s) is shorter than its narration (4.18s); ' +
+        "froze the last frame to extend it to 4.21s so the voiceover is not truncated.",
+    );
   });
 });

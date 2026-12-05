@@ -19,7 +19,7 @@ The maintainer runs these steps by hand. Nothing in the repository publishes on 
 - `package.json`, `.claude-plugin/plugin.json` and the marketplace entry carry the same version
   (the distribution test fails otherwise), and `CHANGELOG.md` has a section for it.
 - The HyperFrames install commands match the release. The first release after 0.3.0 moves every
-  `hyperframes@` pin and the requirement line in `docs/guide/motion-cards.md` and the skill to
+  HyperFrames pin and the requirement line in `docs/guide/motion-cards.md` and the skill to
   `HYPERFRAMES_VERSION` (`src/motion-cards/requirements.ts`) in the same change that bumps the
   version, and drops the 0.8.155 and "next release" notes from the guide. The distribution test
   fails until it does, so the guide never names a pair that npm does not serve.

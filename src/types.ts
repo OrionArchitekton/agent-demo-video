@@ -150,10 +150,13 @@ export const DemoConfigSchema = z.object({
   // eleven_multilingual_v2 episode, real/estimate ran 0.75x to 1.19x per shot
   // (18 shorter, 0.93x over the whole episode); a 24-shot sample in issue #15
   // ran 0.81x to 1.40x (8 shorter). Treat the estimate as a rehearsal aid, not
-  // a length bound. Keep headroom under a hard cap (roughly 75% of it), but do
-  // not size prebaked clips or pads to a presumed ceiling: narration that comes
-  // in short leaves the extra as dead air. The check still fires post-render
-  // either way.
+  // a length bound. Budgeting the rehearsal to roughly 75% of a hard cap is a
+  // heuristic, not a guarantee: it absorbs real narration up to 1.33x the
+  // estimate over the whole video, and per-shot ratios above that have been
+  // measured, so a real run can still exceed the cap after narration is paid
+  // for. Do not size prebaked clips or pads to a presumed ceiling either:
+  // narration that comes in short leaves the extra as dead air. The check
+  // still fires post-render either way.
   maxDurationSec: z.number().positive().default(300),
   // Pre-flight selector gate (specs/preflight-selector-gate-spec.md). Resolves
   // every declared selector against the page its own shot opens BEFORE any

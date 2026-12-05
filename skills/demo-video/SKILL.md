@@ -47,7 +47,8 @@ Follow this order. Each step is cheap compared with the one after it.
    video with silent narration of estimated length. It spends no narration, but it still runs every
    action against the app. The estimate is not a length bound: real narration has come in up to a
    quarter shorter and up to 40% longer per shot, depending on the voice and the script. Keep the
-   silent pass under about 75% of `maxDurationSec`, and do not size prebaked clips to a presumed
+   silent pass under about 75% of `maxDurationSec`; that absorbs narration up to a third longer
+   overall, so it is a margin, not a guarantee. Do not size prebaked clips to a presumed
    longer narration: narration that comes in short leaves the extra as dead air. Below, `<out>` is
    the run's output directory: the config's `out` (default `out`), or the `--out` directory if you
    passed one.

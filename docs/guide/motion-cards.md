@@ -14,7 +14,7 @@ without `motion` behaves exactly as before.
   installed. 0.8.155 is the version for the published agent-demo-video 0.3.0; if you build
   from this repository's master branch, use hyperframes@0.9.27 instead (the requirements check
   below follows the same split). The next release moves these commands to 0.9.27 and declares
-  HyperFrames as an optional peer range rather than one exact version, so having another
+  HyperFrames as an optional peer of any version rather than one exact version, so having another
   HyperFrames installed no longer blocks an install that never turns motion cards on; the
   requirements check still insists on the exact version when they are on. The CLI looks for
   HyperFrames next to its own files, not in your project:
